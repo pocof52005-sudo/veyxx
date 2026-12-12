@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VEYXX — Compress Video Without Losing Quality</title>
+<style>
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial}
+body{margin:0;background:#08080c;color:#fff}
+a{color:#cbd5e1;text-decoration:none}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 28px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:900;font-size:24px;letter-spacing:2px}
+.logo span{width:28px;height:28px;background:linear-gradient(135deg,#a78bfa,#60a5fa);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+nav{display:flex;gap:20px;font-size:14px}
+.nav-btn{padding:8px 14px;border-radius:10px;background:#8b5cf6;color:#fff;font-weight:800}
+.hero{background:linear-gradient(90deg,#6d28d9,#4f46e5 55%,#2563eb);text-align:center;padding:36px 16px 32px}
+.hero h1{font-size:44px;margin:0;line-height:1.1}
+.hero p{color:#e0e7ff;margin:14px 0 20px}
+.hero .btn{background:#c084fc;color:#fff;border:0;padding:12px 22px;border-radius:12px;font-weight:800;cursor:pointer;font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 40px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:#111118;border:1px solid #ffffff14;border-radius:20px;padding:22px}
+.drop{border:2px dashed #ffffff2a;border-radius:16px;padding:26px;text-align:center;min-height:230px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.drop input{display:none}
+.btn{background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;border:0;padding:12px 20px;border-radius:12px;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.4}
+video{width:100%;border-radius:12px;background:#000;margin-top:14px}
+.tabs{display:flex;gap:8px;background:#00000055;padding:6px;border-radius:12px;margin:16px 0}
+.tab{flex:1;text-align:center;padding:10px;border-radius:9px;cursor:pointer;color:#94a3b8;font-weight:700}
+.tab.active{background:#fff;color:#111}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.preset{border:1px solid #ffffff1a;background:#ffffff08;border-radius:12px;padding:12px;cursor:pointer;text-align:center}
+.preset.active{border:2px solid #a78bfa;background:#7c3aed33}
+.preset b{font-size:17px}
+.row{display:flex;justify-content:space-between;align-items:center;margin:14px 0}
+.pill{background:#00000066;border:1px solid #ffffff1a;padding:8px 10px;border-radius:10px}
+.pill input{background:transparent;border:0;color:#fff;width:70px;text-align:right;font-weight:800;font-size:16px;outline:none}
+input[type=range]{width:100%;accent-color:#a78bfa}
+.meta{color:#94a3b8;font-size:13px}
+.progress-wrap{display:none;margin-top:16px}
+.progress-bg{background:#ffffff1a;height:12px;border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#a78bfa,#60a5fa,#22d3ee);border-radius:999px;transition:width .3s}
+.progress-text{display:flex;justify-content:space-between;font-size:13px;color:#cbd5e1;margin-top:6px}
+#status{margin-top:12px;font-weight:700;text-align:center}
+select{background:#111;border:1px solid #ffffff22;color:#fff;padding:8px;border-radius:8px}
+.foot{text-align:center;color:#64748b;font-size:13px;margin-top:20px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.hero h1{font-size:32px}nav{display:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><span>◆</span> VEYXX</div>
+<nav><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a></nav>
+<div><a class="nav-btn" href="#compress">Get Started</a></div>
+</header>
+
+<div class="hero">
+<h1>Compress Video Without Losing Quality</h1>
+<p>Reduce file size instantly while keeping visual quality. Fast, secure, 100% private.</p>
+<button class="btn" onclick="document.getElementById('fileInput').click()">Start Compressing Free →</button>
+</div>
+
+<div class="wrap" id="compress">
+<div class="grid">
+<div class="card">
+<div class="drop">
+<div style="font-size:36px">☁️</div>
+<p id="fileName" style="font-weight:800;font-size:18px;margin:12px 0 6px">Drag &amp; drop your video here</p>
+<p class="meta" id="origInfo">or Browse files • MP4, MOV, MKV, WEBM • Max 2GB</p>
+<label class="btn" for="fileInput" style="margin-top:12px">+ Browse Files</label>
+<input type="file" id="fileInput" accept="video/*">
+<video id="preview" controls style="display:none"></video>
+<p class="meta" style="margin-top:14px">✓ No watermark &nbsp; ✓ No account required &nbsp; ✓ Data stays private</p>
+</div>
+<div class="tabs"><div class="tab active" id="tabBasic">Basic</div><div class="tab" id="tabAdv">Advanced</div></div>
+<div id="adv" style="display:none">
+<div class="row"><span>Quality (CRF) — Lower = Sharper</span><span class="pill"><input type="number" id="crf" value="23" min="18" max="32"></span></div>
+<div class="row"><span>Resolution</span><select id="res"><option value="original">Original</option><option value="1080">1080p Premium</option><option value="720">720p</option><option value="480">480p</option></select></div>
+</div>
+</div>
+
+<div class="card">
+<h2 style="margin:0">Compression Settings</h2>
+<p style="color:#cbd5e1;margin:8px 0">Quality Preset</p>
+<div class="presets">
+<div class="preset" data-p="100"><b>100%</b><br><small>Original</small></div>
+<div class="preset" data-p="90"><b>90%</b><br><small>of Original</small></div>
+<div class="preset active" data-p="50"><b>50%</b><br><small>of Original</small></div>
+<div class="preset" data-p="30"><b>30%</b><br><small>of Original</small></div>
+</div>
+<div class="row"><span>Output File Size</span><span class="pill"><input type="number" id="targetMB" value="20"><b>MB</b></span></div>
+<input type="range" id="slider" min="2" max="500" value="20">
+<p class="meta">Original: <span id="origMB">-</span> • Target: <b style="color:#fff" id="targetLabel">20 MB</b> • Saved: <b id="saveLabel">-</b></p>
+<button class="btn" id="startBtn" style="width:100%;margin-top:10px;font-size:16px" disabled>Start Compression</button>
+<div class="progress-wrap" id="progressWrap">
+<div class="progress-bg"><div class="progress-fill" id="progressFill"></div></div>
+<div class="progress-text"><span id="progressText">Compressing... 0%</span><span>Please wait</span></div>
+</div>
+<div id="status"></div>
+<div id="result"></div>
+</div>
+</div>
+
+<div id="features" style="margin-top:20px"><div class="card"><h2>Features</h2><p>✓ Compress by % - 100% / 90% / 50% / 30%<br>✓ Custom Target Size - Slider with MB<br>✓ No Watermark<br>✓ Fast Encode - FFmpeg Engine<br>✓ Private - Files deleted in 24h</p></div></div>
+<div id="how" style="margin-top:16px"><div class="card"><h2>How it works</h2><p>1. Choose File → 2. Pick 50% or Slider → 3. Start Compression → 4. Download</p></div></div>
+<div id="pricing" style="margin-top:16px"><div class="card"><h2>Pricing</h2><p><b>Free</b> - Unlimited compress, No watermark</p></div></div>
+
+<p class="foot">Privacy-first • 256-bit encryption • VEYXX Classic</p>
+</div>
+
+<script>
+let file=null, origMB=0, preset=50, progressTimer=null;
+const fileInput=document.getElementById('fileInput');
+const targetMB=document.getElementById('targetMB');
+const slider=document.getElementById('slider');
+const preview=document.getElementById('preview');
+const startBtn=document.getElementById('startBtn');
+const progressWrap=document.getElementById('progressWrap');
+const progressFill=document.getElementById('progressFill');
+const progressText=document.getElementById('progressText');
+function updateLabel(){
+  document.getElementById('targetLabel').textContent=targetMB.value+' MB';
+  if(origMB>0){ let save=Math.max(0, Math.round((1-targetMB.value/origMB)*100)); document.getElementById('saveLabel').textContent=save+'%'; }
+}
+fileInput.onchange=()=>{
+  file=fileInput.files[0]; if(!file) return;
+  origMB=file.size/1024/1024;
+  document.getElementById('fileName').textContent='✓ '+file.name;
+  document.getElementById('origInfo').textContent=file.name+' • '+origMB.toFixed(2)+' MB';
+  document.getElementById('origMB').textContent=origMB.toFixed(2)+' MB';
+  preview.src=URL.createObjectURL(file); preview.style.display='block';
+  let t=Math.max(2, Math.round(origMB*0.5));
+  targetMB.value=t; slider.value=Math.min(500,t); updateLabel();
+  startBtn.disabled=false;
+};
+document.querySelectorAll('.preset').forEach(el=>{
+  el.onclick=()=>{
+    document.querySelectorAll('.preset').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active'); preset=parseInt(el.dataset.p);
+    if(file){ let t=Math.max(2, Math.round(origMB*(preset/100))); targetMB.value=t; slider.value=Math.min(500,t); updateLabel(); }
+  };
+});
+slider.oninput=()=>{ targetMB.value=slider.value; updateLabel(); };
+targetMB.oninput=()=>{ slider.value=Math.min(500,targetMB.value); updateLabel(); };
+document.getElementById('tabAdv').onclick=()=>{ document.getElementById('adv').style.display='block'; document.getElementById('tabAdv').classList.add('active'); document.getElementById('tabBasic').classList.remove('active'); };
+document.getElementById('tabBasic').onclick=()=>{ document.getElementById('adv').style.display='none'; document.getElementById('tabBasic').classList.add('active'); document.getElementById('tabAdv').classList.remove('active'); };
+function startProgress(){
+  progressWrap.style.display='block';
+  let p=0; progressFill.style.width='0%'; progressText.textContent='Compressing... 0%';
+  progressTimer=setInterval(()=>{ if(p<90){ p+=Math.random()*3+1; if(p>90) p=90; progressFill.style.width=p+'%'; progressText.textContent='Compressing... '+Math.floor(p)+'%'; } }, 300);
+}
+function finishProgress(){ clearInterval(progressTimer); progressFill.style.width='100%'; progressText.textContent='Done! 100%'; setTimeout(()=>{ progressWrap.style.display='none'; }, 1500); }
+startBtn.onclick=async()=>{
+  if(!file) return;
+  document.getElementById('status').textContent=''; document.getElementById('result').innerHTML='';
+  startBtn.disabled=true; startProgress();
+  const fd=new FormData(); fd.append('video', file); fd.append('targetMB', targetMB.value); fd.append('crf', document.getElementById('crf').value); fd.append('res', document.getElementById('res').value);
+  try{
+    const r=await fetch('/compress',{method:'POST',body:fd});
+    const d=await r.json(); finishProgress(); startBtn.disabled=false;
+    if(d.error){ document.getElementById('status').textContent='Failed: '+d.error; return; }
+    document.getElementById('status').textContent='Done! '+d.outMB+' MB • Saved '+d.saved+'%';
+    document.getElementById('result').innerHTML=`<video controls src="${d.file}"></video><br><a class="btn" href="${d.file}" download style="display:block;text-align:center;margin-top:12px">Download - ${d.file}</a>`;
+  }catch(e){ clearInterval(progressTimer); progressWrap.style.display='none'; startBtn.disabled=false; document.getElementById('status').textContent='Failed. Please try again.'; }
+};
+updateLabel();
+</script>
+</body>
+</html>
