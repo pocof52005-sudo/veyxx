@@ -2,47 +2,48 @@ const express = require('express');
 const multer = require('multer');
 const { exec } = require('child_process');
 const fs = require('fs');
-const app = express();
-const upload = multer({ dest: 'uploads/' });
-app.use(express.static(__dirname));
+const path = require('path');
 
-function getDuration(input){
-  return new Promise((resolve)=>{
-    exec(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${input}"`, (e, out)=>{
-      resolve(parseFloat(out) || 0);
+const app = express();
+app.use(express.static(__dirname));
+app.use(express.json());
+
+const upload = multer({ dest: 'uploads/' });
+if (!fs.existsSync('uploads')) fs.mkdirSync('uploads');
+if (!fs.existsSync('saved')) fs.mkdirSync('saved');
+
+app.post('/compress', upload.single('video'), (req, res) => {
+  if (!req.file) return res.json({ error: 'No file' });
+  const input = req.file.path;
+  const targetMB = parseFloat(req.body.targetMB) || 10;
+  const output = path.join('saved', Date.now() + '.mp4');
+
+  // Get duration
+  exec(`ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${input}"`, (err, stdout) => {
+    const duration = parseFloat(stdout) || 10;
+    // target bitrate - 10% for audio
+    const totalBitrate = (targetMB * 8 * 1000) / duration; // kbps
+    const videoBitrate = Math.max(200, Math.floor(totalBitrate * 0.9));
+
+    // FAST: veryfast + threads 4
+    const cmd = `ffmpeg -y -i "${input}" -c:v libx264 -preset veryfast -threads 4 -b:v ${videoBitrate}k -maxrate ${videoBitrate}k -bufsize ${videoBitrate * 2}k -c:a aac -b:a 128k -movflags +faststart "${output}"`;
+
+    exec(cmd, (err2) => {
+      try { fs.unlinkSync(input); } catch(e) {}
+      if (err2) {
+        console.log('FFMPEG ERROR:', err2);
+        return res.json({ error: 'Failed' });
+      }
+      const stats = fs.statSync(output);
+      res.json({ file: '/' + output.replace(/\\/g, '/'), sizeMB: (stats.size / 1024 / 1024).toFixed(2) });
     });
   });
-}
-
-app.post('/compress', upload.single('video'), async (req, res)=>{
-  try{
-    const input = req.file.path;
-    const targetMB = parseFloat(req.body.targetMB) || 20;
-    const resOpt = req.body.res || 'original';
-    const duration = await getDuration(input);
-    if(!fs.existsSync('saved')) fs.mkdirSync('saved');
-    const output = `saved/${Date.now()}.mp4`;
-    let totalKbps = Math.max(300, Math.floor((targetMB * 8192 / duration) - 128));
-    let scale = '';
-    if(resOpt==='1080') scale='-vf "scale=-2:1080"';
-    if(resOpt==='720') scale='-vf "scale=-2:720"';
-    if(resOpt==='480') scale='-vf "scale=-2:480"';
-    const cmd = `ffmpeg -y -i "${input}" ${scale} -c:v libx264 -preset medium -b:v ${totalKbps}k -maxrate ${totalKbps}k -bufsize ${totalKbps*2}k -c:a aac -b:a 128k -movflags +faststart "${output}"`;
-    console.log('CMD:', cmd, 'duration:', duration);
-    exec(cmd, (err, stdout, stderr)=>{
-      fs.unlinkSync(input);
-      if(err){ console.log(stderr?.slice(-1000)); return res.json({error:'Encode failed'}); }
-      const outSize = fs.statSync(output).size / 1024 / 1024;
-      const origMB = req.file.size / 1024 / 1024;
-      const saved = Math.max(0, Math.round((1 - outSize/origMB)*100));
-      res.json({ file: output, outMB: outSize.toFixed(2), saved });
-    });
-  }catch(e){ res.json({error: String(e)}); }
 });
 
-app.get('/videos', (req,res)=>{
-  if(!fs.existsSync('saved')) return res.json([]);
-  res.json(fs.readdirSync('saved').filter(f=>f.endsWith('.mp4')));
+app.get('/download', (req, res) => {
+  const f = req.query.f;
+  if (!f || !fs.existsSync(f)) return res.send('Not found');
+  res.download(f);
 });
 
 const PORT = process.env.PORT || 3000;
